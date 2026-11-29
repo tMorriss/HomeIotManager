@@ -166,6 +166,7 @@ class TestBatchWorker:
         assert call_count == 2
         assert worker.running is False
         mock_api.is_active.assert_awaited_once_with('sensor-123')
+        mock_service.close.assert_awaited_once()
         mock_db.close.assert_awaited_once()
         mock_api.close.assert_awaited_once()
 
@@ -184,11 +185,39 @@ class TestBatchWorker:
             worker._setup_signal_handlers()
 
     async def test_stop(self):
-        '''stop メソッドがリソースのクローズを呼び出すことの検証'''
+        '''stop メソッドがすべてのクライアントと DB リソースのクローズを呼び出すことの検証'''
         mock_db = AsyncMock()
-        worker = BatchWorker(db_connector=mock_db)
+        mock_service = AsyncMock()
+        mock_api = AsyncMock()
+        worker = BatchWorker(
+            db_connector=mock_db,
+            home_service=mock_service,
+            switchbot_api_client=mock_api,
+        )
         worker.running = True
 
         await worker.stop()
         assert worker.running is False
+        mock_service.close.assert_awaited_once()
+        mock_api.close.assert_awaited_once()
         mock_db.close.assert_awaited_once()
+
+    async def test_stop_continues_closing_on_error(self, caplog):
+        '''一部のリソースクローズが失敗しても残りのリソースがクローズされることの検証'''
+        mock_db = AsyncMock()
+        mock_service = AsyncMock()
+        mock_api = AsyncMock()
+        mock_service.close.side_effect = RuntimeError('service close failed')
+        worker = BatchWorker(
+            db_connector=mock_db,
+            home_service=mock_service,
+            switchbot_api_client=mock_api,
+        )
+        worker.running = True
+
+        await worker.stop()
+        assert worker.running is False
+        mock_service.close.assert_awaited_once()
+        mock_api.close.assert_awaited_once()
+        mock_db.close.assert_awaited_once()
+        assert 'Error occurred while closing resource' in caplog.text

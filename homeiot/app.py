@@ -4,6 +4,7 @@ FastAPI アプリケーションの生成、環境設定、ルーターの登録
 '''
 
 import logging
+from contextlib import asynccontextmanager
 from typing import Optional
 
 from fastapi import FastAPI
@@ -19,6 +20,22 @@ from homeiot.web.webhook import webhook_router
 logger = logging.getLogger(__name__)
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    '''FastAPI アプリケーションのライフサイクルを管理し、終了時にリソースを解放します。'''
+    try:
+        yield
+    finally:
+        for close_fn in (
+            app.state.home_service.close,
+            app.state.db_connector.close,
+        ):
+            try:
+                await close_fn()
+            except Exception as exc:
+                logger.error('Error occurred while closing resource: %s', exc, exc_info=True)
+
+
 def create_app(
     config: Optional[Config] = None,
     db_connector: Optional[DBConnector] = None,
@@ -31,6 +48,7 @@ def create_app(
         docs_url=None,
         redoc_url=None,
         openapi_url=None,
+        lifespan=lifespan,
     )
 
     if config is None:

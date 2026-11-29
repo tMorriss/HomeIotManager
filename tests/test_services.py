@@ -30,17 +30,20 @@ class TestHomeService:
         )
         mock_db.set_last = mocker.AsyncMock()
         mock_db.add_in_out_log = mocker.AsyncMock()
+        mock_db.close = mocker.AsyncMock()
 
         mock_hue_client = mocker.MagicMock(spec=HueClient)
         mock_hue_client.activate_scene = mocker.AsyncMock(return_value=True)
         mock_hue_client.turn_off_group = mocker.AsyncMock(return_value=True)
         mock_hue_client.is_any_on = mocker.AsyncMock(return_value=True)
+        mock_hue_client.close = mocker.AsyncMock()
 
         mock_ifttt_client = mocker.MagicMock(spec=IftttClient)
         mock_ifttt_client.dock_roomy = mocker.AsyncMock(return_value=True)
         mock_ifttt_client.start_roomy = mocker.AsyncMock(return_value=True)
         mock_ifttt_client.turn_on_ceiling_light = mocker.AsyncMock(return_value=True)
         mock_ifttt_client.turn_off_ceiling_light = mocker.AsyncMock(return_value=True)
+        mock_ifttt_client.close = mocker.AsyncMock()
 
         service = HomeService(
             config=mock_config,
@@ -555,3 +558,25 @@ class TestHomeService:
 
         assert res is True
         mock_db.set_last.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_close_closes_all_clients(self, home_service_setup):
+        service, _, mock_db, mock_hue_client, mock_ifttt_client = home_service_setup
+
+        await service.close()
+
+        mock_hue_client.close.assert_awaited_once_with()
+        mock_ifttt_client.close.assert_awaited_once_with()
+        mock_db.close.assert_awaited_once_with()
+
+    @pytest.mark.asyncio
+    async def test_close_continues_even_when_one_client_raises(self, home_service_setup, caplog):
+        service, _, mock_db, mock_hue_client, mock_ifttt_client = home_service_setup
+        mock_hue_client.close.side_effect = RuntimeError('hue close failed')
+
+        await service.close()
+
+        mock_hue_client.close.assert_awaited_once_with()
+        mock_ifttt_client.close.assert_awaited_once_with()
+        mock_db.close.assert_awaited_once_with()
+        assert 'Error occurred while closing client' in caplog.text
