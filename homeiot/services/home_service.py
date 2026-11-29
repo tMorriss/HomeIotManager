@@ -226,3 +226,15 @@ class HomeService:
         await self.ifttt_client.start_roomy()
         # 起動要求を送信した時刻を記録し、同じ外出中の重複起動を防ぐ。
         await self.db.set_last(LastName.ROOMY, current_time)
+
+    async def close(self) -> None:
+        '''保持している各クライアントおよび DB 接続をクローズします。'''
+        for close_fn in (
+            self.hue_client.close,
+            self.ifttt_client.close,
+            self.db.close,
+        ):
+            try:
+                await close_fn()
+            except Exception as exc:
+                logger.error('Error occurred while closing client: %s', exc, exc_info=True)

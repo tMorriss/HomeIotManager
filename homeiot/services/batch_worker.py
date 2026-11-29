@@ -151,6 +151,13 @@ class BatchWorker:
         '''バッチワーカーを安全に停止し、リソースを解放します。'''
         self.running = False
         self._shutdown_event.set()
-        await self.db.close()
-        await self.switchbot_api.close()
+        for close_fn in (
+            self.home_service.close,
+            self.switchbot_api.close,
+            self.db.close,
+        ):
+            try:
+                await close_fn()
+            except Exception as exc:
+                logger.error('Error occurred while closing resource: %s', exc, exc_info=True)
         logger.info('Batch worker stopped.')

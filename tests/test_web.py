@@ -21,10 +21,12 @@ class TestWebApp:
         mock_config.switchbot_webhook_token = 'secret_token'
         mock_db = mocker.MagicMock()
         mock_db.add_presence_sensor_log = mocker.AsyncMock()
+        mock_db.close = mocker.AsyncMock()
         mock_switchbot_client = mocker.MagicMock()
         mock_home_service = mocker.MagicMock()
         mock_home_service.is_present = mocker.AsyncMock(return_value=False)
         mock_home_service.handle_presence_check = mocker.AsyncMock()
+        mock_home_service.close = mocker.AsyncMock()
 
         app = create_app(
             config=mock_config,
@@ -264,3 +266,25 @@ class TestWebApp:
         assert hasattr(app.state, 'db_connector')
         assert hasattr(app.state, 'switchbot_client')
         assert hasattr(app.state, 'home_service')
+
+    def test_lifespan_closes_resources_on_shutdown(self, app_setup):
+        '''Web アプリケーション終了時に home_service と db_connector がクローズされることの検証'''
+        app, _, _, mock_db, _, mock_home_service = app_setup
+
+        with TestClient(app, raise_server_exceptions=False):
+            pass
+
+        mock_home_service.close.assert_awaited_once_with()
+        mock_db.close.assert_awaited_once_with()
+
+    def test_lifespan_closes_remaining_resources_on_error(self, app_setup, caplog):
+        '''一部のリソースクローズが失敗しても残りのリソースがクローズされることの検証'''
+        app, _, _, mock_db, _, mock_home_service = app_setup
+        mock_home_service.close.side_effect = RuntimeError('service close failed')
+
+        with TestClient(app, raise_server_exceptions=False):
+            pass
+
+        mock_home_service.close.assert_awaited_once_with()
+        mock_db.close.assert_awaited_once_with()
+        assert 'Error occurred while closing resource' in caplog.text
