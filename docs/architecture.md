@@ -6,14 +6,14 @@
 
 ## 1. システム概要
 
-**HomeIotManager** は、在宅・外出の自動判定、スマート家電（Philips Hue、ルンバ、シーリングライト）の自動制御、および入退室履歴ログの保存を行う常駐型 IoT 連携管理システムです。
+**HomeIotManager** は、在宅・外出の自動判定、スマート家電（Philips Hue、ルンバ）の自動制御、および入退室履歴ログの保存を行う常駐型 IoT 連携管理システムです。
 
 ### 主な役割
 - **在宅 / 外出の検知**:
   - スマートフォンの ICMP Ping 応答（宅内 Wi-Fi 接続状態）の定期監視
   - SwitchBot 人感センサー（`WoPresence`）からの Webhook イベント受信
 - **スマート家電の自動制御**:
-  - 帰宅時: 時間帯に応じた照明（Philips Hue、シーリングライト）の自動点灯、ルンバの自動帰還（Dock）
+  - 帰宅時: 時間帯に応じた Philips Hue の自動点灯、ルンバの自動帰還（Dock）
   - 外出時: 一定時間経過後の自動消灯、日中時間帯かつ未清掃時のルンバ自動清掃開始
 - **設定・状態管理**:
   - ルンバ稼働抑制日（一時的な清掃停止日）のデータベース管理および制御ロジック（※保守コスト削減のため Web UI 設定画面は非搭載）
@@ -44,7 +44,7 @@ flowchart TD
 
     subgraph External["外部クラウド / API"]
         SwitchBotCloud["SwitchBot Cloud\n(人感センサー Webhook 送信)"]
-        IFTTT["IFTTT Maker Webhook\n(ルンバ / シーリングライト)"]
+        IFTTT["IFTTT Maker Webhook\n(ルンバ)"]
     end
 
     %% 通信フロー
@@ -183,8 +183,6 @@ CREATE TABLE presence_sensor (
    - IFTTT Webhook を介して以下のイベントをトリガー：
      - `start_roomy`: ルンバの清掃開始
      - `dock_roomy`: ルンバの帰還
-     - `turn_on_ceiling_light`: シーリングライト点灯
-     - `turn_off_ceiling_light`: シーリングライト消灯
 4. **SwitchBot Webhook (`homeiot.clients.switchbot_webhook`, `homeiot.web.webhook`, `homeiot.web.switchbot_handlers`)**:
    - `homeiot.web.webhook` がトークン検証、共通ペイロード検証を行い、`deviceType` に応じて登録済みハンドラーへ振り分ける。
    - `WoPresence` の `DETECTED` は、スマホ未在宅の場合に「帰宅」処理を即時トリガーする。

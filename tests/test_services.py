@@ -41,8 +41,6 @@ class TestHomeService:
         mock_ifttt_client = mocker.MagicMock(spec=IftttClient)
         mock_ifttt_client.dock_roomy = mocker.AsyncMock(return_value=True)
         mock_ifttt_client.start_roomy = mocker.AsyncMock(return_value=True)
-        mock_ifttt_client.turn_on_ceiling_light = mocker.AsyncMock(return_value=True)
-        mock_ifttt_client.turn_off_ceiling_light = mocker.AsyncMock(return_value=True)
         mock_ifttt_client.close = mocker.AsyncMock()
 
         service = HomeService(
@@ -236,7 +234,6 @@ class TestHomeService:
         mock_db.set_last.assert_any_call(LastName.OUT, now)
         mock_ifttt_client.dock_roomy.assert_called_once()
         mock_hue_client.activate_scene.assert_called_once_with('scene-resource-id')
-        mock_ifttt_client.turn_on_ceiling_light.assert_called_once()
         assert mock_db.add_in_out_log.await_args_list == [
             mocker.call(InOutValue.OUT, last_in),
             mocker.call(InOutValue.IN, now),
@@ -295,7 +292,6 @@ class TestHomeService:
         assert res is True
         mock_ifttt_client.dock_roomy.assert_called_once()
         mock_hue_client.activate_scene.assert_not_called()
-        mock_ifttt_client.turn_on_ceiling_light.assert_not_called()
         assert mock_db.add_in_out_log.await_args_list == [
             mocker.call(InOutValue.OUT, last_in),
             mocker.call(InOutValue.IN, now),
@@ -406,7 +402,6 @@ class TestHomeService:
         # Light turning off
         mock_hue_client.is_any_on.assert_awaited_once_with('on-group-resource-id')
         mock_hue_client.turn_off_group.assert_called_once_with('off-group-resource-id')
-        mock_ifttt_client.turn_off_ceiling_light.assert_called_once()
 
         # Roomy start
         mock_ifttt_client.start_roomy.assert_called_once()
@@ -486,7 +481,6 @@ class TestHomeService:
         await service.handle_presence_check(motion_detected=False, current_time=now)
 
         mock_hue_client.turn_off_group.assert_not_called()
-        mock_ifttt_client.turn_off_ceiling_light.assert_not_called()
         mock_db.set_last.assert_any_call(LastName.HUE_OFF, now)
 
     @pytest.mark.asyncio
@@ -512,7 +506,6 @@ class TestHomeService:
         await service.handle_presence_check(motion_detected=False, current_time=now)
 
         mock_hue_client.turn_off_group.assert_not_called()
-        mock_ifttt_client.turn_off_ceiling_light.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_check_and_start_roomy_skip_conditions(self, home_service_setup):

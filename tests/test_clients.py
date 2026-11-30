@@ -243,12 +243,6 @@ class TestIftttClient:
         assert await client.dock_roomy() is True
         mock_trigger.assert_called_with('dock_roomy')
 
-        assert await client.turn_on_ceiling_light() is True
-        mock_trigger.assert_called_with('turn_on_ceiling_light')
-
-        assert await client.turn_off_ceiling_light() is True
-        mock_trigger.assert_called_with('turn_off_ceiling_light')
-
     @pytest.mark.asyncio
     async def test_client_lifecycle_auto_create_and_close(self, mocker):
         mock_async_client_cls = mocker.patch('httpx.AsyncClient')

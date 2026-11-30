@@ -1,6 +1,6 @@
 # HomeIotManager
 
-HomeIotManager は、在宅・外出の自動判定、スマート家電（Philips Hue、ルンバ、シーリングライト）の自動制御、および入退室ログの記録を行う常駐型 IoT 連携システムです。
+HomeIotManager は、在宅・外出の自動判定、スマート家電（Philips Hue、ルンバ）の自動制御、および入退室ログの記録を行う常駐型 IoT 連携システムです。
 
 ---
 

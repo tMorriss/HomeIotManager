@@ -121,11 +121,8 @@ class HomeService:
             ]
 
             if self.is_lighting_time(current_time):
-                tasks.extend(
-                    [
-                        self.hue_client.activate_scene(self.config.hue_on_scene_resource_id),
-                        self.ifttt_client.turn_on_ceiling_light(),
-                    ]
+                tasks.append(
+                    self.hue_client.activate_scene(self.config.hue_on_scene_resource_id)
                 )
 
             # 例外が起きても、開始した処理がすべて完了してから呼び出し元へ返す。
@@ -196,7 +193,6 @@ class HomeService:
 
         logger.info('Turning off lights after threshold.')
         await self.hue_client.turn_off_group(self.config.hue_off_grouped_light_resource_id)
-        await self.ifttt_client.turn_off_ceiling_light()
 
     async def _record_hue_off_if_lights_are_off(self, current_time: datetime) -> None:
         '''点灯対象グループが消灯状態の場合、消灯確認時刻 `hue_off` を更新します。'''
