@@ -1,6 +1,6 @@
 '''HomeIotManager - IFTTT Maker Webhook クライアントモジュール
 
-IFTTT Webhook サービスを経由してスマート家電（ルンバ・シーリングライト）を非同期で制御します。
+IFTTT Webhook サービスを経由してルンバを非同期で制御します。
 httpx.AsyncClient による非同期 HTTP リクエストとコネクション再利用に対応しています。
 '''
 
@@ -41,11 +41,3 @@ class IftttClient(BaseHttpClient):
     async def dock_roomy(self) -> bool:
         '''ルンバのドック帰還イベント (dock_roomy) を送信します。'''
         return await self.trigger_event('dock_roomy')
-
-    async def turn_on_ceiling_light(self) -> bool:
-        '''シーリングライトの点灯イベント (turn_on_ceiling_light) を送信します。'''
-        return await self.trigger_event('turn_on_ceiling_light')
-
-    async def turn_off_ceiling_light(self) -> bool:
-        '''シーリングライトの消灯イベント (turn_off_ceiling_light) を送信します。'''
-        return await self.trigger_event('turn_off_ceiling_light')

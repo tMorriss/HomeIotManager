@@ -24,3 +24,4 @@
 | 2026-11-10 | 在室・外出判定のしきい値を180秒に変更 | **実装完了 (Implementation Completed)** | [plans/2026-11-10-set-presence-threshold-to-180-seconds.md](plans/2026-11-10-set-presence-threshold-to-180-seconds.md) | 外出・帰宅判定の共通しきい値を3分（180秒）に変更。 |
 | 2026-11-15 | Presence Sensor の死活監視 | **実装中 (Implementation in Progress)** | [plans/2026-11-15-presence-sensor-health-check.md](plans/2026-11-15-presence-sensor-health-check.md) | SwitchBot OpenAPI の状態と `lasts` の active/inactive 時刻を使い、停止中のセンサー状態を在室判定から除外。 |
 | 2026-11-22 | Hue API v2 への移行 | **実装完了 (Implementation Completed)** | [plans/2026-11-22-migrate-hue-api-v2.md](plans/2026-11-22-migrate-hue-api-v2.md) | HTTPS /clip/v2、application key ヘッダー、ブリッジ ID による TLS 検証と固定 IP 接続、v2 リソース ID の環境変数化。 |
+| 2026-11-30 | IFTTT シーリングライト制御の削除 | **実装完了 (Implementation Completed)** | [plans/2026-11-30-remove-ceiling-light-ifttt.md](plans/2026-11-30-remove-ceiling-light-ifttt.md) | 不要になった照明用 IFTTT 制御を削除し、Hue とルンバの制御を維持。 |
