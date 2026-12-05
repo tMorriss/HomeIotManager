@@ -6,15 +6,15 @@
 import asyncio
 import logging
 import signal
+from contextlib import closing
 from datetime import datetime
 from typing import Awaitable, Callable, Optional
 
 from homeiot import constants
-from homeiot.clients.hue import HueClient
-from homeiot.clients.ifttt import IftttClient
 from homeiot.clients.switchbot import SwitchBotApiClient
 from homeiot.config import Config
 from homeiot.db.connector import DBConnector, LastName
+from homeiot.di import make_homeiot_container
 from homeiot.services.home_service import HomeService
 
 logger = logging.getLogger(__name__)
@@ -30,27 +30,16 @@ class BatchWorker:
         home_service: Optional[HomeService] = None,
         switchbot_api_client: Optional[SwitchBotApiClient] = None,
     ):
-        self.config = config or Config()
-        self.db = db_connector or DBConnector(self.config)
-        if home_service is None:
-            hue_client = HueClient(
-                self.config.hue_bridge_ip,
-                self.config.hue_bridge_id,
-                self.config.hue_application_key,
-            )
-            ifttt_client = IftttClient(self.config.ifttt_webhook_key)
-            self.home_service = HomeService(
-                config=self.config,
-                db_connector=self.db,
-                hue_client=hue_client,
-                ifttt_client=ifttt_client,
-            )
-        else:
-            self.home_service = home_service
-        self.switchbot_api = switchbot_api_client or SwitchBotApiClient(
-            self.config.switchbot_api_token,
-            self.config.switchbot_api_secret,
-        )
+        with closing(make_homeiot_container({
+            Config: config,
+            DBConnector: db_connector,
+            HomeService: home_service,
+            SwitchBotApiClient: switchbot_api_client,
+        })) as container:
+            self.config = container.get(Config)
+            self.db = container.get(DBConnector)
+            self.home_service = container.get(HomeService)
+            self.switchbot_api = container.get(SwitchBotApiClient)
         self.running = False
         self._shutdown_event = asyncio.Event()
 

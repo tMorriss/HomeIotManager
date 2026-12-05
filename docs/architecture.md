@@ -62,6 +62,12 @@ flowchart TD
 
 ---
 
+### 依存関係の組み立て
+
+Web と Worker は `homeiot/di.py` の Dishka Provider を使い、起動時に設定、DB コネクター、外部 API クライアント、`HomeService` を組み立てます。各起動処理で同じ設定と DB コネクターを共有し、Web は Webhook クライアント、Worker は SwitchBot API クライアントを解決します。DB と HTTP の接続は、Web の lifespan または Worker の停止処理で解放します。
+
+---
+
 ## 3. コンテナ設計 (Podman Quadlet)
 
 MoneyBook と同様に、Quadlet の `.pod` と `.container` ユニット（`build/quadlet/`）で1つの Pod `homeiot-pod` と2つのコンテナを管理します。Jenkins ジョブはPodmanを運用するLinuxユーザー自身として実行し、そのユーザーのrootless Podman・ユーザーsystemdを使用します。ユニットは実行ユーザーの `$HOME/.config/containers/systemd/homeiot/` に配置します。Pod のポート転送はホスト `8082` からコンテナ `8080` です。

@@ -39,7 +39,8 @@ class TestBatchWorker:
         worker = BatchWorker()
         assert worker.config is not None
         assert worker.db is not None
-        assert worker.home_service is not None
+        assert worker.home_service.config is worker.config
+        assert worker.home_service.db is worker.db
         assert worker.running is False
 
     async def test_init_custom(self):

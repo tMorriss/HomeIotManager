@@ -4,16 +4,15 @@ FastAPI アプリケーションの生成、環境設定、ルーターの登録
 '''
 
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, closing
 from typing import Optional
 
 from fastapi import FastAPI
 
-from homeiot.clients.hue import HueClient
-from homeiot.clients.ifttt import IftttClient
 from homeiot.clients.switchbot_webhook import SwitchBotClient
 from homeiot.config import Config
 from homeiot.db.connector import DBConnector
+from homeiot.di import make_homeiot_container
 from homeiot.services.home_service import HomeService
 from homeiot.web.webhook import webhook_router
 
@@ -51,33 +50,16 @@ def create_app(
         lifespan=lifespan,
     )
 
-    if config is None:
-        config = Config()
-
-    if db_connector is None:
-        db_connector = DBConnector(config)
-
-    if switchbot_client is None:
-        switchbot_client = SwitchBotClient(config.switchbot_webhook_token)
-
-    if home_service is None:
-        hue_client = HueClient(
-            config.hue_bridge_ip,
-            config.hue_bridge_id,
-            config.hue_application_key,
-        )
-        ifttt_client = IftttClient(config.ifttt_webhook_key)
-        home_service = HomeService(
-            config=config,
-            db_connector=db_connector,
-            hue_client=hue_client,
-            ifttt_client=ifttt_client,
-        )
-
-    app.state.config_obj = config
-    app.state.db_connector = db_connector
-    app.state.switchbot_client = switchbot_client
-    app.state.home_service = home_service
+    with closing(make_homeiot_container({
+        Config: config,
+        DBConnector: db_connector,
+        SwitchBotClient: switchbot_client,
+        HomeService: home_service,
+    })) as container:
+        app.state.config_obj = container.get(Config)
+        app.state.db_connector = container.get(DBConnector)
+        app.state.switchbot_client = container.get(SwitchBotClient)
+        app.state.home_service = container.get(HomeService)
 
     app.include_router(webhook_router)
 
