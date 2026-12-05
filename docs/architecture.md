@@ -262,7 +262,7 @@ sequenceDiagram
     Jenkins->>Jenkins: [skip ci] コミットチェック
     Jenkins->>Jenkins: 必須環境変数のバリデーション
     Jenkins->>Jenkins: ランダムな BUILD_TAG 生成
-    Jenkins->>Host: ベースイメージ (python:3.12-slim) pull
+    Jenkins->>Host: ベースイメージ (python:3.15-slim) pull
     Jenkins->>Host: podman build (localhost/homeiot:BUILD_TAG)
     Jenkins->>Host: 既存 Pod の停止・削除
     Jenkins->>Host: 設定値を Podman Secrets に登録
@@ -275,7 +275,7 @@ sequenceDiagram
 
 ## 8. コード品質 & CI/CD 方針
 
-- **言語・ランタイム**: Python 3.12
+- **言語・ランタイム**: Python 3.15
 - **リンター**: `flake8`（シングルクオート強制、最大行長 140、インポート順序チェック、ファイル名規約チェック）
 - **単体テスト**: `unittest` + `coverage.py`（目標カバレッジ 90% 以上、コアロジック 100%）
 - **テスト自動化**: `tox` によるローカル検証（`tox -e lint`, `tox -e unittest`）

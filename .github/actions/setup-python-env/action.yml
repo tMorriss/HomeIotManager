@@ -1,13 +1,13 @@
 name: 'Set up Python Environment'
-description: 'Set up Python 3.12 and install dev dependencies'
+description: 'Set up Python 3.15 and install dev dependencies'
 
 runs:
   using: 'composite'
   steps:
-    - name: Set up Python 3.12
+    - name: Set up Python 3.15
       uses: actions/setup-python@v6
       with:
-        python-version: '3.12'
+        python-version: '3.15'
 
     - name: Install dependencies
       shell: bash

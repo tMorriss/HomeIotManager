@@ -54,7 +54,7 @@ echo "Building tag: ${BUILD_TAG}"
 
 # 4. ベースイメージの pull & podman build
 echo "Building podman image localhost/homeiot:${BUILD_TAG}..."
-podman pull python:3.12-slim || true
+podman pull python:3.15-slim || true
 podman build -t "localhost/homeiot:${BUILD_TAG}" -f build/Dockerfile .
 
 # 5. 既存 Quadlet サービスと旧 podman play kube Pod を停止・削除

@@ -20,7 +20,7 @@
 **HomeIotManager** は、在宅・外出の自動判定、スマート家電（Philips Hue、ルンバ）の自動制御、および入退室ログの保存を行う常駐型 IoT 連携システムです（`in_out_log` の刷新版）。
 
 ### 技術スタック
-- **言語 / ランタイム**: Python 3.12
+- **言語 / ランタイム**: Python 3.15
 - **Web フレームワーク**: Flask, Gunicorn
 - **データベース**: MySQL (mysql-connector-python)
 - **コンテナ / デプロイ**: Podman Quadlet (rootless Pod / systemd user service), Jenkins
