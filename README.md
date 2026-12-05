@@ -42,7 +42,7 @@ HomeIotManager/
 
 ```bash
 # 仮想環境の作成・有効化 (任意)
-python3.12 -m venv .venv
+python3.15 -m venv .venv
 source .venv/bin/activate
 
 # 開発用依存関係 (tox) のインストール
