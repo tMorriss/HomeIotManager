@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from homeiot.app import create_app
+from homeiot.cli import create_web_app
 from homeiot.clients.switchbot_webhook import SwitchBotWebhookError, SwitchBotWebhookResult
 from homeiot.config import Config
 from homeiot.db.connector import PresenceSensorValue
@@ -236,8 +237,8 @@ class TestWebApp:
         assert response.status_code == 500
         assert response.json() == {'detail': 'Internal Server Error'}
 
-    def test_create_app_defaults(self, mocker):
-        '''create_app が引数なし（デフォルト）で正常に初期化されるかのテスト'''
+    def test_create_web_app_resolves_dependencies(self, mocker):
+        '''起動用ファクトリが Web の依存関係を解決することの検証'''
         mock_config_cls = mocker.patch('homeiot.di.Config')
         mock_sb_cls = mocker.patch('homeiot.di.SwitchBotWebhookClient')
         mock_hue_cls = mocker.patch('homeiot.di.HueClient')
@@ -251,7 +252,7 @@ class TestWebApp:
         mock_cfg.ifttt_webhook_key = 'key'
         mock_config_cls.return_value = mock_cfg
 
-        app = create_app()
+        app = create_web_app()
 
         mock_config_cls.assert_called_once()
         mock_sb_cls.assert_called_once_with('token')

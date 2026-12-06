@@ -6,15 +6,13 @@
 import asyncio
 import logging
 import signal
-from contextlib import closing
 from datetime import datetime
-from typing import Awaitable, Callable, Optional
+from typing import Awaitable, Callable
 
 from homeiot import constants
 from homeiot.clients.switchbot import SwitchBotApiClient
 from homeiot.config import Config
 from homeiot.db.connector import DBConnector, LastName
-from homeiot.di import make_homeiot_container
 from homeiot.services.home_service import HomeService
 
 logger = logging.getLogger(__name__)
@@ -25,21 +23,15 @@ class BatchWorker:
 
     def __init__(
         self,
-        config: Optional[Config] = None,
-        db_connector: Optional[DBConnector] = None,
-        home_service: Optional[HomeService] = None,
-        switchbot_api_client: Optional[SwitchBotApiClient] = None,
+        config: Config,
+        db_connector: DBConnector,
+        home_service: HomeService,
+        switchbot_api_client: SwitchBotApiClient,
     ):
-        with closing(make_homeiot_container({
-            Config: config,
-            DBConnector: db_connector,
-            HomeService: home_service,
-            SwitchBotApiClient: switchbot_api_client,
-        })) as container:
-            self.config = container.get(Config)
-            self.db = container.get(DBConnector)
-            self.home_service = container.get(HomeService)
-            self.switchbot_api = container.get(SwitchBotApiClient)
+        self.config = config
+        self.db = db_connector
+        self.home_service = home_service
+        self.switchbot_api = switchbot_api_client
         self.running = False
         self._shutdown_event = asyncio.Event()
 

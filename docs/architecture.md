@@ -64,7 +64,7 @@ flowchart TD
 
 ### 依存関係の組み立て
 
-Web と Worker は `homeiot/di.py` の Dishka Provider を使い、起動時に設定、DB コネクター、外部 API クライアント、`HomeService` を組み立てます。各起動処理で同じ設定と DB コネクターを共有し、Web は Webhook クライアント、Worker は SwitchBot API クライアントを解決します。DB と HTTP の接続は、Web の lifespan または Worker の停止処理で解放します。
+Web と Worker は `homeiot/di.py` の Dishka Provider を使い、起動時に設定、DB コネクター、外部 API クライアント、`HomeService` を組み立てます。`homeiot/cli.py` が依存関係を解決し、Uvicorn 用ファクトリから `create_app()`、Worker の起動処理から `BatchWorker` に必須引数として渡します。各起動処理では `HomeService` と設定・DB コネクターを共有します。DB と HTTP の接続は、Web の lifespan または Worker の停止処理で解放します。
 
 ---
 

@@ -38,10 +38,6 @@ class HomeIotProvider(Provider):
         return SwitchBotApiClient(config.switchbot_api_token, config.switchbot_api_secret)
 
 
-def make_homeiot_container(dependencies: dict[type, object]) -> Container:
-    '''指定されたインスタンスを優先して依存関係を解決します。'''
-    context = {dependency: value for dependency, value in dependencies.items() if value is not None}
-    overrides = Provider(scope=Scope.APP)
-    for dependency in context:
-        overrides.from_context(dependency, override=True)
-    return make_container(HomeIotProvider(), overrides, context=context)
+def make_homeiot_container() -> Container:
+    '''起動時に使う依存関係のコンテナを作成します。'''
+    return make_container(HomeIotProvider())

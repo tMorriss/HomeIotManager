@@ -4,15 +4,13 @@ FastAPI アプリケーションの生成、環境設定、ルーターの登録
 '''
 
 import logging
-from contextlib import asynccontextmanager, closing
-from typing import Optional
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
 from homeiot.clients.switchbot_webhook import SwitchBotWebhookClient
 from homeiot.config import Config
 from homeiot.db.connector import DBConnector
-from homeiot.di import make_homeiot_container
 from homeiot.services.home_service import HomeService
 from homeiot.web.webhook import webhook_router
 
@@ -36,10 +34,10 @@ async def lifespan(app: FastAPI):
 
 
 def create_app(
-    config: Optional[Config] = None,
-    db_connector: Optional[DBConnector] = None,
-    switchbot_client: Optional[SwitchBotWebhookClient] = None,
-    home_service: Optional[HomeService] = None,
+    config: Config,
+    db_connector: DBConnector,
+    switchbot_client: SwitchBotWebhookClient,
+    home_service: HomeService,
 ) -> FastAPI:
     '''FastAPI アプリケーションインスタンスを生成・構築します。'''
     app = FastAPI(
@@ -50,16 +48,10 @@ def create_app(
         lifespan=lifespan,
     )
 
-    with closing(make_homeiot_container({
-        Config: config,
-        DBConnector: db_connector,
-        SwitchBotWebhookClient: switchbot_client,
-        HomeService: home_service,
-    })) as container:
-        app.state.config_obj = container.get(Config)
-        app.state.db_connector = container.get(DBConnector)
-        app.state.switchbot_client = container.get(SwitchBotWebhookClient)
-        app.state.home_service = container.get(HomeService)
+    app.state.config_obj = config
+    app.state.db_connector = db_connector
+    app.state.switchbot_client = switchbot_client
+    app.state.home_service = home_service
 
     app.include_router(webhook_router)
 

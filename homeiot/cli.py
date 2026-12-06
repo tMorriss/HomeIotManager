@@ -7,12 +7,32 @@ import argparse
 import asyncio
 import logging
 import sys
+from contextlib import closing
 from typing import Optional, Sequence
 
 import uvicorn
+from fastapi import FastAPI
 
 from homeiot import constants
+from homeiot.app import create_app
+from homeiot.clients.switchbot import SwitchBotApiClient
+from homeiot.clients.switchbot_webhook import SwitchBotWebhookClient
+from homeiot.config import Config
+from homeiot.db.connector import DBConnector
+from homeiot.di import make_homeiot_container
 from homeiot.services.batch_worker import BatchWorker
+from homeiot.services.home_service import HomeService
+
+
+def create_web_app() -> FastAPI:
+    '''Uvicorn の起動時に依存関係を解決し、Web アプリを作成します。'''
+    with closing(make_homeiot_container()) as container:
+        return create_app(
+            config=container.get(Config),
+            db_connector=container.get(DBConnector),
+            switchbot_client=container.get(SwitchBotWebhookClient),
+            home_service=container.get(HomeService),
+        )
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
@@ -33,11 +53,17 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     logging.basicConfig(level=logging.INFO)
 
     if args.subcommand == 'worker':
-        worker = BatchWorker()
+        with closing(make_homeiot_container()) as container:
+            worker = BatchWorker(
+                config=container.get(Config),
+                db_connector=container.get(DBConnector),
+                home_service=container.get(HomeService),
+                switchbot_api_client=container.get(SwitchBotApiClient),
+            )
         asyncio.run(worker.start())
     elif args.subcommand == 'web':
         uvicorn.run(
-            'homeiot.app:create_app',
+            'homeiot.cli:create_web_app',
             factory=True,
             host='0.0.0.0',
             port=constants.WEB_PORT,
