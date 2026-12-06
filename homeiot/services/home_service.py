@@ -237,4 +237,8 @@ class HomeService:
         for result in results:
             if isinstance(result, Exception):
                 exc = result
-                logger.error('Error occurred while closing client: %s', exc, exc_info=True)
+                logger.error(
+                    'Error occurred while closing client: %s',
+                    exc,
+                    exc_info=(type(exc), exc, exc.__traceback__),
+                )

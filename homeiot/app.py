@@ -35,7 +35,11 @@ async def lifespan(app: FastAPI):
         for result in results:
             if isinstance(result, Exception):
                 exc = result
-                logger.error('Error occurred while closing resource: %s', exc, exc_info=True)
+                logger.error(
+                    'Error occurred while closing resource: %s',
+                    exc,
+                    exc_info=(type(exc), exc, exc.__traceback__),
+                )
 
 
 def create_app(
