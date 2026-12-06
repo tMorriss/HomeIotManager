@@ -3,6 +3,7 @@
 FastAPI アプリケーションの生成、環境設定、ルーターの登録を行います。
 '''
 
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -23,13 +24,17 @@ async def lifespan(app: FastAPI):
     try:
         yield
     finally:
-        for close_fn in (
+        close_fns = (
             app.state.home_service.close,
             app.state.db_connector.close,
-        ):
-            try:
-                await close_fn()
-            except Exception as exc:
+        )
+        results = await asyncio.gather(
+            *(close_fn() for close_fn in close_fns),
+            return_exceptions=True,
+        )
+        for result in results:
+            if isinstance(result, Exception):
+                exc = result
                 logger.error('Error occurred while closing resource: %s', exc, exc_info=True)
 
 

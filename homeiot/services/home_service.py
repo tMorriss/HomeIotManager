@@ -225,12 +225,16 @@ class HomeService:
 
     async def close(self) -> None:
         '''保持している各クライアントおよび DB 接続をクローズします。'''
-        for close_fn in (
+        close_fns = (
             self.hue_client.close,
             self.ifttt_client.close,
             self.db.close,
-        ):
-            try:
-                await close_fn()
-            except Exception as exc:
+        )
+        results = await asyncio.gather(
+            *(close_fn() for close_fn in close_fns),
+            return_exceptions=True,
+        )
+        for result in results:
+            if isinstance(result, Exception):
+                exc = result
                 logger.error('Error occurred while closing client: %s', exc, exc_info=True)
