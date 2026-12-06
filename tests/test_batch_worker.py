@@ -114,10 +114,10 @@ class TestBatchWorker:
 
         assert call_count == 2
         assert worker.running is False
-        worker.switchbot_api.is_active.assert_awaited_once_with('sensor-123')
+        worker.switchbot_api_client.is_active.assert_awaited_once_with('sensor-123')
         worker.home_service.close.assert_awaited_once()
         worker.db.close.assert_awaited_once()
-        worker.switchbot_api.close.assert_awaited_once()
+        worker.switchbot_api_client.close.assert_awaited_once()
 
     async def test_setup_signal_handlers(self, worker):
         '''_setup_signal_handlers が例外なく実行されることの検証'''
@@ -138,7 +138,7 @@ class TestBatchWorker:
         await worker.stop()
         assert worker.running is False
         worker.home_service.close.assert_awaited_once()
-        worker.switchbot_api.close.assert_awaited_once()
+        worker.switchbot_api_client.close.assert_awaited_once()
         worker.db.close.assert_awaited_once()
 
     async def test_stop_continues_closing_on_error(self, worker, caplog):
@@ -149,6 +149,6 @@ class TestBatchWorker:
         await worker.stop()
         assert worker.running is False
         worker.home_service.close.assert_awaited_once()
-        worker.switchbot_api.close.assert_awaited_once()
+        worker.switchbot_api_client.close.assert_awaited_once()
         worker.db.close.assert_awaited_once()
         assert 'Error occurred while closing resource' in caplog.text

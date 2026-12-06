@@ -31,7 +31,7 @@ class BatchWorker:
         self.config = config
         self.db = db_connector
         self.home_service = home_service
-        self.switchbot_api = switchbot_api_client
+        self.switchbot_api_client = switchbot_api_client
         self.running = False
         self._shutdown_event = asyncio.Event()
 
@@ -46,7 +46,7 @@ class BatchWorker:
         '''SwitchBot API でセンサー死活を確認し、確認日時を保存します。'''
         current_time = datetime.now()
         try:
-            sensor_is_active = await self.switchbot_api.is_active(
+            sensor_is_active = await self.switchbot_api_client.is_active(
                 self.config.presence_sensor_device_id
             )
         except Exception:
@@ -134,7 +134,7 @@ class BatchWorker:
         self._shutdown_event.set()
         for close_fn in (
             self.home_service.close,
-            self.switchbot_api.close,
+            self.switchbot_api_client.close,
             self.db.close,
         ):
             try:
