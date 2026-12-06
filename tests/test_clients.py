@@ -15,7 +15,7 @@ from homeiot.clients.hue import HueClient
 from homeiot.clients.ifttt import IftttClient
 from homeiot.clients.ping import is_any_phone_reachable, ping_ip
 from homeiot.clients.switchbot import SwitchBotApiClient
-from homeiot.clients.switchbot_webhook import SwitchBotClient, SwitchBotWebhookError
+from homeiot.clients.switchbot_webhook import SwitchBotWebhookClient, SwitchBotWebhookError
 
 
 class TestPingClient:
@@ -259,12 +259,12 @@ class TestIftttClient:
         mock_created_client.aclose.assert_called_once()
 
 
-class TestSwitchBotClient:
+class TestSwitchBotWebhookClient:
     '''SwitchBot クライアントのテスト'''
 
     @pytest.fixture
     def client(self):
-        return SwitchBotClient('secret-token-123')
+        return SwitchBotWebhookClient('secret-token-123')
 
     def test_verify_token(self, client):
         assert client.verify_token('secret-token-123') is True
@@ -273,7 +273,7 @@ class TestSwitchBotClient:
         assert client.verify_token(None) is False
 
     def test_verify_token_empty_config(self):
-        empty_client = SwitchBotClient('')
+        empty_client = SwitchBotWebhookClient('')
         assert empty_client.verify_token('secret-token-123') is False
 
     def test_parse_webhook_payload_valid_presence(self, client):

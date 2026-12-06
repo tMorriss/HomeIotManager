@@ -239,7 +239,7 @@ class TestWebApp:
     def test_create_app_defaults(self, mocker):
         '''create_app が引数なし（デフォルト）で正常に初期化されるかのテスト'''
         mock_config_cls = mocker.patch('homeiot.di.Config')
-        mock_sb_cls = mocker.patch('homeiot.di.SwitchBotClient')
+        mock_sb_cls = mocker.patch('homeiot.di.SwitchBotWebhookClient')
         mock_hue_cls = mocker.patch('homeiot.di.HueClient')
         mock_ifttt_cls = mocker.patch('homeiot.di.IftttClient')
 

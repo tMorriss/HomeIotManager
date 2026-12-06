@@ -9,7 +9,7 @@ from typing import Optional
 
 from fastapi import FastAPI
 
-from homeiot.clients.switchbot_webhook import SwitchBotClient
+from homeiot.clients.switchbot_webhook import SwitchBotWebhookClient
 from homeiot.config import Config
 from homeiot.db.connector import DBConnector
 from homeiot.di import make_homeiot_container
@@ -38,7 +38,7 @@ async def lifespan(app: FastAPI):
 def create_app(
     config: Optional[Config] = None,
     db_connector: Optional[DBConnector] = None,
-    switchbot_client: Optional[SwitchBotClient] = None,
+    switchbot_client: Optional[SwitchBotWebhookClient] = None,
     home_service: Optional[HomeService] = None,
 ) -> FastAPI:
     '''FastAPI アプリケーションインスタンスを生成・構築します。'''
@@ -53,12 +53,12 @@ def create_app(
     with closing(make_homeiot_container({
         Config: config,
         DBConnector: db_connector,
-        SwitchBotClient: switchbot_client,
+        SwitchBotWebhookClient: switchbot_client,
         HomeService: home_service,
     })) as container:
         app.state.config_obj = container.get(Config)
         app.state.db_connector = container.get(DBConnector)
-        app.state.switchbot_client = container.get(SwitchBotClient)
+        app.state.switchbot_client = container.get(SwitchBotWebhookClient)
         app.state.home_service = container.get(HomeService)
 
     app.include_router(webhook_router)

@@ -5,7 +5,7 @@ from dishka import Container, make_container, provide, Provider, Scope
 from homeiot.clients.hue import HueClient
 from homeiot.clients.ifttt import IftttClient
 from homeiot.clients.switchbot import SwitchBotApiClient
-from homeiot.clients.switchbot_webhook import SwitchBotClient
+from homeiot.clients.switchbot_webhook import SwitchBotWebhookClient
 from homeiot.config import Config
 from homeiot.db.connector import DBConnector
 from homeiot.services.home_service import HomeService
@@ -30,8 +30,8 @@ class HomeIotProvider(Provider):
         return IftttClient(config.ifttt_webhook_key)
 
     @provide
-    def switchbot_webhook_client(self, config: Config) -> SwitchBotClient:
-        return SwitchBotClient(config.switchbot_webhook_token)
+    def switchbot_webhook_client(self, config: Config) -> SwitchBotWebhookClient:
+        return SwitchBotWebhookClient(config.switchbot_webhook_token)
 
     @provide
     def switchbot_api_client(self, config: Config) -> SwitchBotApiClient:
