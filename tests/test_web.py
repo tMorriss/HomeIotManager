@@ -287,3 +287,4 @@ class TestWebApp:
         mock_home_service.close.assert_awaited_once_with()
         mock_db.close.assert_awaited_once_with()
         assert 'Error occurred while closing resource' in caplog.text
+        assert any(record.exc_info and record.exc_info[0] is RuntimeError for record in caplog.records)

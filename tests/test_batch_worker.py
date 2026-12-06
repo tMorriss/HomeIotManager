@@ -152,3 +152,4 @@ class TestBatchWorker:
         worker.switchbot_api_client.close.assert_awaited_once()
         worker.db.close.assert_awaited_once()
         assert 'Error occurred while closing resource' in caplog.text
+        assert any(record.exc_info and record.exc_info[0] is RuntimeError for record in caplog.records)
