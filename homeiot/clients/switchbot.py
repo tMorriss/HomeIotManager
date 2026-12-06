@@ -68,17 +68,30 @@ class SwitchBotApiClient(BaseHttpClient):
             logger.exception('SwitchBot API request failed: %s %s', method, path)
             raise
 
-    async def is_active(self, device_id: str) -> bool:
-        '''デバイス状態取得 API が statusCode 100 を返した場合だけ active とします。'''
+    async def _get_device_status(self, device_id: str) -> Optional[dict[str, Any]]:
         try:
             response = await self.request(
                 method='GET',
                 path=f'/v1.1/devices/{device_id}/status',
             )
             body = response.json()
-            return isinstance(body, dict) and body.get('statusCode') == 100
+            if isinstance(body, dict) and body.get('statusCode') == 100:
+                return body
         except httpx.HTTPError:
-            return False
+            return None
         except ValueError:
             logger.exception('Failed to parse SwitchBot device status for %s.', device_id)
-            return False
+        return None
+
+    async def is_active(self, device_id: str) -> bool:
+        '''デバイス状態取得 API が statusCode 100 を返した場合だけ active とします。'''
+        return await self._get_device_status(device_id) is not None
+
+    async def get_light_level(self, device_id: str) -> Optional[int]:
+        '''人感センサの照度レベルを取得します。'''
+        payload = await self._get_device_status(device_id)
+        body = payload.get('body') if payload is not None else None
+        level = body.get('lightLevel') if isinstance(body, dict) else None
+        if type(level) is int and constants.SWITCHBOT_LIGHT_LEVEL_MIN <= level <= constants.SWITCHBOT_LIGHT_LEVEL_MAX:
+            return level
+        return None

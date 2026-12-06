@@ -7,6 +7,7 @@ import pytest
 from homeiot import constants
 from homeiot.clients.hue import HueClient
 from homeiot.clients.ifttt import IftttClient
+from homeiot.clients.switchbot import SwitchBotApiClient
 from homeiot.config import Config
 from homeiot.db.connector import InOutValue, LastName, PresenceSensorValue
 from homeiot.services.home_service import HomeService
@@ -18,6 +19,7 @@ class TestHomeService:
     @pytest.fixture
     def home_service_setup(self, mocker):
         mock_config = mocker.MagicMock(spec=Config)
+        mock_config.presence_sensor_device_id = 'sensor-123'
         mock_config.target_phone_ips = ['192.168.1.10']
         mock_config.hue_on_scene_resource_id = 'scene-resource-id'
         mock_config.hue_on_grouped_light_resource_id = 'on-group-resource-id'
@@ -43,11 +45,15 @@ class TestHomeService:
         mock_ifttt_client.start_roomy = mocker.AsyncMock(return_value=True)
         mock_ifttt_client.close = mocker.AsyncMock()
 
+        mock_switchbot_api_client = mocker.create_autospec(SwitchBotApiClient, instance=True)
+        mock_switchbot_api_client.get_light_level.return_value = 4
+
         service = HomeService(
             config=mock_config,
             db_connector=mock_db,
             hue_client=mock_hue_client,
             ifttt_client=mock_ifttt_client,
+            switchbot_api_client=mock_switchbot_api_client,
         )
         return (
             service,
@@ -145,33 +151,6 @@ class TestHomeService:
         mock_db.get_latest_presence_sensor_state.assert_not_awaited()
         mock_ping.assert_awaited_once_with(['192.168.1.10'])
 
-    def test_is_lighting_time(self, home_service_setup, mocker):
-        service, _, _, _, _ = home_service_setup
-        # Default HUE_ON_BEGIN_HOUR = 17, HUE_ON_END_HOUR = 6
-        dt_night = datetime(2026, 9, 20, 20, 0, 0)
-        dt_midnight = datetime(2026, 9, 20, 2, 0, 0)
-        dt_day = datetime(2026, 9, 20, 12, 0, 0)
-
-        assert service.is_lighting_time(dt_night) is True
-        assert service.is_lighting_time(dt_midnight) is True
-        assert service.is_lighting_time(dt_day) is False
-        assert service.is_lighting_time(datetime(2026, 9, 20, 6, 0, 0)) is True
-        assert service.is_lighting_time(datetime(2026, 9, 20, 7, 0, 0)) is False
-
-        # Test fallback to datetime.now()
-        mock_dt = mocker.patch('homeiot.services.home_service.datetime')
-        mock_dt.now.return_value = dt_night
-        assert service.is_lighting_time() is True
-
-    def test_is_lighting_time_non_overnight_range(self, home_service_setup, monkeypatch):
-        service, _, _, _, _ = home_service_setup
-        monkeypatch.setattr(constants, 'HUE_ON_BEGIN_HOUR', 8)
-        monkeypatch.setattr(constants, 'HUE_ON_END_HOUR', 18)
-        dt_morning = datetime(2026, 9, 20, 10, 0, 0)
-        dt_night = datetime(2026, 9, 20, 20, 0, 0)
-        assert service.is_lighting_time(dt_morning) is True
-        assert service.is_lighting_time(dt_night) is False
-
     def test_is_roomy_sleeping_time(self, home_service_setup, mocker):
         service, _, _, _, _ = home_service_setup
         # Default ROOMY_SLEEP_START_HOUR = 22, ROOMY_SLEEP_END_HOUR = 6
@@ -211,13 +190,20 @@ class TestHomeService:
         assert res is True
         mock_db.set_last.assert_called_once_with(LastName.IN, now)
         mock_ifttt_client.dock_roomy.assert_not_called()
+        service.switchbot_api_client.get_light_level.assert_not_awaited()
         mock_db.add_in_out_log.assert_not_called()
 
     @pytest.mark.asyncio
-    async def test_handle_presence_check_present_returning_from_out(self, home_service_setup, mocker):
+    @pytest.mark.parametrize(('hour', 'level', 'should_turn_on'), [
+        (12, 3, True), (19, 4, True), (19, 5, False), (19, None, False),
+    ])
+    async def test_handle_presence_check_present_returning_from_out(
+        self, home_service_setup, mocker, hour, level, should_turn_on
+    ):
         service, _, mock_db, mock_hue_client, mock_ifttt_client = home_service_setup
         mocker.patch.object(HomeService, 'is_present', return_value=True)
-        now = datetime(2026, 9, 20, 19, 0, 0)
+        service.switchbot_api_client.get_light_level.return_value = level
+        now = datetime(2026, 9, 20, hour, 0, 0)
         last_in = now - timedelta(seconds=constants.OUT_THRESHOLD_SECONDS)
 
         async def get_last_side_effect(name):
@@ -233,7 +219,12 @@ class TestHomeService:
         mock_db.set_last.assert_any_call(LastName.IN, now)
         mock_db.set_last.assert_any_call(LastName.OUT, now)
         mock_ifttt_client.dock_roomy.assert_called_once()
-        mock_hue_client.activate_scene.assert_called_once_with('scene-resource-id')
+        service.switchbot_api_client.get_light_level.assert_awaited_once_with('sensor-123')
+        if should_turn_on:
+            mock_hue_client.activate_scene.assert_awaited_once_with('scene-resource-id')
+        else:
+            mock_hue_client.activate_scene.assert_not_awaited()
+        mock_hue_client.turn_off_group.assert_not_awaited()
         assert mock_db.add_in_out_log.await_args_list == [
             mocker.call(InOutValue.OUT, last_in),
             mocker.call(InOutValue.IN, now),
@@ -272,30 +263,6 @@ class TestHomeService:
 
         turn_off.assert_awaited_once_with(None, now)
         start_roomy.assert_awaited_once_with(last_in, now)
-
-    @pytest.mark.asyncio
-    async def test_handle_presence_check_present_returning_daytime_no_lighting(self, home_service_setup, mocker):
-        service, _, mock_db, mock_hue_client, mock_ifttt_client = home_service_setup
-        mocker.patch.object(HomeService, 'is_present', return_value=True)
-        now = datetime(2026, 9, 20, 12, 0, 0)
-        last_in = now - timedelta(minutes=10)
-
-        async def get_last_side_effect(name):
-            if name == LastName.IN:
-                return last_in
-            return None
-
-        mock_db.get_last.side_effect = get_last_side_effect
-
-        res = await service.handle_presence_check(motion_detected=False, current_time=now)
-
-        assert res is True
-        mock_ifttt_client.dock_roomy.assert_called_once()
-        mock_hue_client.activate_scene.assert_not_called()
-        assert mock_db.add_in_out_log.await_args_list == [
-            mocker.call(InOutValue.OUT, last_in),
-            mocker.call(InOutValue.IN, now),
-        ]
 
     @pytest.mark.asyncio
     async def test_handle_presence_check_present_returning_by_threshold(self, home_service_setup, mocker):
@@ -560,6 +527,7 @@ class TestHomeService:
 
         mock_hue_client.close.assert_awaited_once_with()
         mock_ifttt_client.close.assert_awaited_once_with()
+        service.switchbot_api_client.close.assert_awaited_once_with()
         mock_db.close.assert_awaited_once_with()
 
     @pytest.mark.asyncio
@@ -571,5 +539,6 @@ class TestHomeService:
 
         mock_hue_client.close.assert_awaited_once_with()
         mock_ifttt_client.close.assert_awaited_once_with()
+        service.switchbot_api_client.close.assert_awaited_once_with()
         mock_db.close.assert_awaited_once_with()
         assert 'Error occurred while closing client' in caplog.text

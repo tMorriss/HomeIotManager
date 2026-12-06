@@ -13,7 +13,7 @@
   - スマートフォンの ICMP Ping 応答（宅内 Wi-Fi 接続状態）の定期監視
   - SwitchBot 人感センサー（`WoPresence`）からの Webhook イベント受信
 - **スマート家電の自動制御**:
-  - 帰宅時: 時間帯に応じた Philips Hue の自動点灯、ルンバの自動帰還（Dock）
+  - 帰宅時: 人感センサ Pro の照度に応じた Philips Hue の自動点灯、ルンバの自動帰還（Dock）
   - 外出時: 一定時間経過後の自動消灯、日中時間帯かつ未清掃時のルンバ自動清掃開始
 - **設定・状態管理**:
   - ルンバ稼働抑制日（一時的な清掃停止日）のデータベース管理および制御ロジック（※保守コスト削減のため Web UI 設定画面は非搭載）
@@ -196,6 +196,7 @@ CREATE TABLE presence_sensor (
    - 未登録のデバイス種別と未対応状態は記録・制御せず、Webhook の受信自体は成功として扱う。新デバイスは専用ハンドラーを登録して拡張する。
 5. **SwitchBot OpenAPI (`homeiot.clients.switchbot`)**:
    - 汎用リクエストメソッドが HTTP メソッドとパスを受け取り、API v1.1 の署名認証付きで呼び出す。`is_active(device_id)` が状態取得パスを組み立て、`statusCode=100` の場合だけ active とする。
+   - 帰宅判定時には `PRESENCE_SENSOR_DEVICE_ID` の状態を取得し、`body.lightLevel` が1〜20の整数かつしきい値以下の場合に Hue の点灯シーンを実行する。照度がしきい値を超える場合や取得できない場合は照明の状態を維持する。
    - Worker は10分間隔で `is_active(device_id)` を実行する。
 
 ---
@@ -225,7 +226,7 @@ CREATE TABLE presence_sensor (
 | `SWITCHBOT_WEBHOOK_TOKEN` | **必須** | SwitchBot Webhook リクエスト検証用トークン |
 | `SWITCHBOT_API_TOKEN` | **必須** | SwitchBot OpenAPI v1.1 の Open Token |
 | `SWITCHBOT_API_SECRET` | **必須** | SwitchBot OpenAPI v1.1 の Secret Key |
-| `PRESENCE_SENSOR_DEVICE_ID` | **必須** | 死活監視対象 Presence Sensor の device ID |
+| `PRESENCE_SENSOR_DEVICE_ID` | **必須** | 死活監視と帰宅時の照度取得に使う Presence Sensor のデバイス ID |
 
 ### 6.2 動作パラメータ・数値設定 (`homeiot/constants.py` に集約)
 環境変数化する必要のない動作パラメータは、変更時に直接コードを編集できるよう `homeiot/constants.py` の1箇所にまとめて定義します。
@@ -237,8 +238,7 @@ CREATE TABLE presence_sensor (
 | `OUT_THRESHOLD_SECONDS` | `180` | 外出・帰宅確定までのしきい値（3分 / 180秒） |
 | `HUE_THRESHOLD_SECONDS` | `600` | ライト消灯判定のしきい値（10分 / 600秒） |
 | `LAST_IN_THRESHOLD_SECONDS` | `180` | 帰宅直後の在宅維持判定しきい値（3分 / 180秒） |
-| `HUE_ON_BEGIN_HOUR` | `17` | 自動点灯を開始する時刻（17時） |
-| `HUE_ON_END_HOUR` | `6` | 自動点灯を終了する時刻（6時） |
+| `HUE_ON_MAX_LIGHT_LEVEL` | `4` | 帰宅時に自動点灯する照度レベルの上限 |
 | `ROOMY_SLEEP_START_HOUR` | `22` | ルンバ稼働を禁止する夜間開始時刻（22時） |
 | `ROOMY_SLEEP_END_HOUR` | `6` | ルンバ稼働を禁止する早朝終了時刻（6時） |
 | `HUE_API_TIMEOUT_SECONDS` | `5.0` | Hue CLIP API v2 の HTTP タイムアウト（秒） |
