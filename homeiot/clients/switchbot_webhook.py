@@ -31,7 +31,7 @@ class SwitchBotWebhookError(ValueError):
     '''SwitchBot Webhook ペイロードを解析できない場合の例外'''
 
 
-class SwitchBotClient:
+class SwitchBotWebhookClient:
     '''SwitchBot Webhook ペイロード検証・解析機能を提供するクライアント類'''
 
     def __init__(self, webhook_token: str):

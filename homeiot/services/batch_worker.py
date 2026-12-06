@@ -7,11 +7,9 @@ import asyncio
 import logging
 import signal
 from datetime import datetime
-from typing import Awaitable, Callable, Optional
+from typing import Awaitable, Callable
 
 from homeiot import constants
-from homeiot.clients.hue import HueClient
-from homeiot.clients.ifttt import IftttClient
 from homeiot.clients.switchbot import SwitchBotApiClient
 from homeiot.config import Config
 from homeiot.db.connector import DBConnector, LastName
@@ -25,32 +23,15 @@ class BatchWorker:
 
     def __init__(
         self,
-        config: Optional[Config] = None,
-        db_connector: Optional[DBConnector] = None,
-        home_service: Optional[HomeService] = None,
-        switchbot_api_client: Optional[SwitchBotApiClient] = None,
+        config: Config,
+        db_connector: DBConnector,
+        home_service: HomeService,
+        switchbot_api_client: SwitchBotApiClient,
     ):
-        self.config = config or Config()
-        self.db = db_connector or DBConnector(self.config)
-        if home_service is None:
-            hue_client = HueClient(
-                self.config.hue_bridge_ip,
-                self.config.hue_bridge_id,
-                self.config.hue_application_key,
-            )
-            ifttt_client = IftttClient(self.config.ifttt_webhook_key)
-            self.home_service = HomeService(
-                config=self.config,
-                db_connector=self.db,
-                hue_client=hue_client,
-                ifttt_client=ifttt_client,
-            )
-        else:
-            self.home_service = home_service
-        self.switchbot_api = switchbot_api_client or SwitchBotApiClient(
-            self.config.switchbot_api_token,
-            self.config.switchbot_api_secret,
-        )
+        self.config = config
+        self.db = db_connector
+        self.home_service = home_service
+        self.switchbot_api_client = switchbot_api_client
         self.running = False
         self._shutdown_event = asyncio.Event()
 
@@ -65,7 +46,7 @@ class BatchWorker:
         '''SwitchBot API でセンサー死活を確認し、確認日時を保存します。'''
         current_time = datetime.now()
         try:
-            sensor_is_active = await self.switchbot_api.is_active(
+            sensor_is_active = await self.switchbot_api_client.is_active(
                 self.config.presence_sensor_device_id
             )
         except Exception:
@@ -153,7 +134,7 @@ class BatchWorker:
         self._shutdown_event.set()
         for close_fn in (
             self.home_service.close,
-            self.switchbot_api.close,
+            self.switchbot_api_client.close,
             self.db.close,
         ):
             try:

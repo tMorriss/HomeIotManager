@@ -11,18 +11,32 @@ from homeiot import cli
 class TestCLI:
     '''CLI エントリーポイントのテスト'''
 
+    @patch('homeiot.cli.make_homeiot_container')
     @patch('homeiot.cli.BatchWorker')
     @patch('asyncio.run')
     @patch('homeiot.cli.logging.basicConfig')
-    def test_main_worker_subcommand(self, mock_basic_config, mock_asyncio_run, mock_batch_worker):
+    def test_main_worker_subcommand(self, mock_basic_config, mock_asyncio_run, mock_batch_worker, mock_make_container):
         '''worker サブコマンドで BatchWorker.start が非同期実行されることの検証'''
         mock_worker_instance = MagicMock()
         mock_batch_worker.return_value = mock_worker_instance
 
+        container = mock_make_container.return_value
+        dependencies = {
+            dependency: MagicMock()
+            for dependency in (cli.Config, cli.DBConnector, cli.HomeService, cli.SwitchBotApiClient)
+        }
+        container.get.side_effect = dependencies.__getitem__
+
         cli.main(['worker'])
 
         mock_basic_config.assert_called_once_with(level=logging.INFO)
-        mock_batch_worker.assert_called_once()
+        mock_batch_worker.assert_called_once_with(
+            config=dependencies[cli.Config],
+            db_connector=dependencies[cli.DBConnector],
+            home_service=dependencies[cli.HomeService],
+            switchbot_api_client=dependencies[cli.SwitchBotApiClient],
+        )
+        container.close.assert_called_once_with()
         mock_asyncio_run.assert_called_once_with(mock_worker_instance.start())
 
     @patch('uvicorn.run')
@@ -33,7 +47,7 @@ class TestCLI:
 
         mock_basic_config.assert_called_once_with(level=logging.INFO)
         mock_uvicorn_run.assert_called_once_with(
-            'homeiot.app:create_app',
+            'homeiot.cli:create_web_app',
             factory=True,
             host='0.0.0.0',
             port=cli.constants.WEB_PORT,
@@ -68,4 +82,7 @@ class TestCLI:
                     with open('homeiot/cli.py', encoding='utf-8') as cli_file:
                         exec(compile(cli_file.read(), 'homeiot/cli.py', 'exec'), globs)
                     mock_worker.assert_called_once()
+                    dependencies = mock_worker.call_args.kwargs
+                    assert dependencies['home_service'].config is dependencies['config']
+                    assert dependencies['home_service'].db is dependencies['db_connector']
                     mock_asyncio_run.assert_called_once()

@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from homeiot.app import create_app
+from homeiot.cli import create_web_app
 from homeiot.clients.switchbot_webhook import SwitchBotWebhookError, SwitchBotWebhookResult
 from homeiot.config import Config
 from homeiot.db.connector import PresenceSensorValue
@@ -236,14 +237,12 @@ class TestWebApp:
         assert response.status_code == 500
         assert response.json() == {'detail': 'Internal Server Error'}
 
-    def test_create_app_defaults(self, mocker):
-        '''create_app が引数なし（デフォルト）で正常に初期化されるかのテスト'''
-        mock_config_cls = mocker.patch('homeiot.app.Config')
-        mock_db_cls = mocker.patch('homeiot.app.DBConnector')
-        mock_sb_cls = mocker.patch('homeiot.app.SwitchBotClient')
-        mock_hue_cls = mocker.patch('homeiot.app.HueClient')
-        mock_ifttt_cls = mocker.patch('homeiot.app.IftttClient')
-        mock_hs_cls = mocker.patch('homeiot.app.HomeService')
+    def test_create_web_app_resolves_dependencies(self, mocker):
+        '''起動用ファクトリが Web の依存関係を解決することの検証'''
+        mock_config_cls = mocker.patch('homeiot.di.Config')
+        mock_sb_cls = mocker.patch('homeiot.di.SwitchBotWebhookClient')
+        mock_hue_cls = mocker.patch('homeiot.di.HueClient')
+        mock_ifttt_cls = mocker.patch('homeiot.di.IftttClient')
 
         mock_cfg = mocker.MagicMock()
         mock_cfg.switchbot_webhook_token = 'token'
@@ -253,19 +252,19 @@ class TestWebApp:
         mock_cfg.ifttt_webhook_key = 'key'
         mock_config_cls.return_value = mock_cfg
 
-        app = create_app()
+        app = create_web_app()
 
         mock_config_cls.assert_called_once()
-        mock_db_cls.assert_called_once_with(mock_cfg)
         mock_sb_cls.assert_called_once_with('token')
         mock_hue_cls.assert_called_once_with('192.168.1.1', 'bridge-id', 'application-key')
         mock_ifttt_cls.assert_called_once_with('key')
-        mock_hs_cls.assert_called_once()
 
-        assert hasattr(app.state, 'config_obj')
-        assert hasattr(app.state, 'db_connector')
-        assert hasattr(app.state, 'switchbot_client')
-        assert hasattr(app.state, 'home_service')
+        assert app.state.config_obj is mock_cfg
+        assert app.state.home_service.config is mock_cfg
+        assert app.state.home_service.db is app.state.db_connector
+        assert app.state.home_service.hue_client is mock_hue_cls.return_value
+        assert app.state.home_service.ifttt_client is mock_ifttt_cls.return_value
+        assert app.state.switchbot_client is mock_sb_cls.return_value
 
     def test_lifespan_closes_resources_on_shutdown(self, app_setup):
         '''Web アプリケーション終了時に home_service と db_connector がクローズされることの検証'''

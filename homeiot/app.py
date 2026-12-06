@@ -5,13 +5,10 @@ FastAPI アプリケーションの生成、環境設定、ルーターの登録
 
 import logging
 from contextlib import asynccontextmanager
-from typing import Optional
 
 from fastapi import FastAPI
 
-from homeiot.clients.hue import HueClient
-from homeiot.clients.ifttt import IftttClient
-from homeiot.clients.switchbot_webhook import SwitchBotClient
+from homeiot.clients.switchbot_webhook import SwitchBotWebhookClient
 from homeiot.config import Config
 from homeiot.db.connector import DBConnector
 from homeiot.services.home_service import HomeService
@@ -37,10 +34,10 @@ async def lifespan(app: FastAPI):
 
 
 def create_app(
-    config: Optional[Config] = None,
-    db_connector: Optional[DBConnector] = None,
-    switchbot_client: Optional[SwitchBotClient] = None,
-    home_service: Optional[HomeService] = None,
+    config: Config,
+    db_connector: DBConnector,
+    switchbot_client: SwitchBotWebhookClient,
+    home_service: HomeService,
 ) -> FastAPI:
     '''FastAPI アプリケーションインスタンスを生成・構築します。'''
     app = FastAPI(
@@ -50,29 +47,6 @@ def create_app(
         openapi_url=None,
         lifespan=lifespan,
     )
-
-    if config is None:
-        config = Config()
-
-    if db_connector is None:
-        db_connector = DBConnector(config)
-
-    if switchbot_client is None:
-        switchbot_client = SwitchBotClient(config.switchbot_webhook_token)
-
-    if home_service is None:
-        hue_client = HueClient(
-            config.hue_bridge_ip,
-            config.hue_bridge_id,
-            config.hue_application_key,
-        )
-        ifttt_client = IftttClient(config.ifttt_webhook_key)
-        home_service = HomeService(
-            config=config,
-            db_connector=db_connector,
-            hue_client=hue_client,
-            ifttt_client=ifttt_client,
-        )
 
     app.state.config_obj = config
     app.state.db_connector = db_connector
