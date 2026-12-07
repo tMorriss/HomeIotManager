@@ -31,7 +31,7 @@ flowchart TD
         subgraph Pod["Podman Quadlet Pod: homeiot-pod"]
             direction TB
             WebContainer["Web コンテナ\n(FastAPI)\nListen: 0.0.0.0:8080"]
-            WorkerContainer["Worker コンテナ\n(常駐バッチループ)\n10秒間隔で監視"]
+            WorkerContainer["Worker コンテナ\n(常駐バッチループ)\n5秒間隔で監視"]
         end
 
         MySQL[(既存 MySQL サーバー\nin_out / lasts / roomy_lock)]
@@ -83,7 +83,7 @@ MoneyBook と同様に、Quadlet の `.pod` と `.container` ユニット（`bui
   ※ 保守コスト削減のため、ルンバ稼働抑制日（`roomy_lock`）の Web UI 設定画面（`/settings`）は非搭載とし、DB テーブルおよびバックエンド判定ロジックのみを保持します。
 - **Worker コンテナ (`homeiot-worker`)**:
   - 常駐 Python プロセス
-  - 10秒間隔（定数 `PRESENCE_CHECK_INTERVAL_SECONDS`）で在室判定ループを実行
+  - 5秒間隔（定数 `PRESENCE_CHECK_INTERVAL_SECONDS`）で在室判定ループを実行
   - スマホへの Ping 疎通確認、在宅・外出の判定、ルンバ・照明の自動制御、DB 記録
 - **LAN 接続**:
   - Worker は Podman の rootless ネットワークから宅内スマートフォンへ ICMP Ping を送り、Hue ブリッジへ接続します。Pod のホストポート公開は Web への受信接続に使用します。
@@ -161,14 +161,14 @@ CREATE TABLE presence_sensor (
 
 ### 入退室判定とログ記録
 
-- Worker は10秒間隔で判定します。スマートフォンのいずれかに Ping 応答があれば在宅として扱います。`WoPresence` の有効な `DETECTED` は即時の在宅検知として扱います。
-- `BatchWorker.start()` は10秒の在室判定ループと10分の死活監視ループを周期処理一覧から同列に起動し、停止要求まで動かします。周期処理を増やす場合も一覧へ追加します。監視周期は Worker 内の待機で管理し、`lasts` は状態と確認日時の記録に使います。`statusCode=100` は active、それ以外または通信失敗は inactive とし、それぞれ `lasts.presence_sensor_active` / `lasts.presence_sensor_inactive` に確認日時を保存します。
+- Worker は5秒間隔で判定します。スマートフォンのいずれかに Ping 応答があれば在宅として扱います。`WoPresence` の有効な `DETECTED` は即時の在宅検知として扱います。
+- `BatchWorker.start()` は5秒の在室判定ループと10分の死活監視ループを周期処理一覧から同列に起動し、停止要求まで動かします。周期処理を増やす場合も一覧へ追加します。監視周期は Worker 内の待機で管理し、`lasts` は状態と確認日時の記録に使います。`statusCode=100` は active、それ以外または通信失敗は inactive とし、それぞれ `lasts.presence_sensor_active` / `lasts.presence_sensor_inactive` に確認日時を保存します。
 - 在室確認では `presence_sensor_active` が `presence_sensor_inactive` より新しい場合に限り、`presence_sensor` の最新行（`datetime` 降順、同時刻は `id` 降順）を参照します。active の記録がない場合や inactive の方が新しい場合はセンサー履歴を判定に使わず、スマートフォンの Ping 結果で判定します。
 - 在宅検知時、`lasts.in` から3分（180秒）以上経過していれば帰宅と判定します。このとき `in_out` に外出 (`value=0`, 前回 `lasts.in` の時刻) と帰宅 (`value=1`, 現在時刻) を順に記録し、`lasts.in` / `lasts.out` を現在時刻に更新します。
 - 不在が3分（180秒）以上続くと外出と判定して、外出後の制御対象になります。Presence Sensor Pro の状態を在室判定に利用します。外出確定時点では `in_out` に行を追加しません。
 - `lasts.out` から3分以内の不在は帰宅直後の猶予として `lasts.in` を延長します。`lasts.out` が未登録の場合は帰宅直後である根拠がないため、この猶予を適用しません。
 - `lasts` の各更新と `in_out` の複数 INSERT は、現状では単一トランザクションにまとめていません。DBエラー時には一部だけ保存される可能性があります。
-- Worker は前回の判定完了を待たず10秒ごとに次の判定を開始し、Webhook も別プロセスから同じ状態を更新します。両者が同時に帰宅判定すると重複処理になる可能性があります。
+- Worker は判定の完了後に5秒待って次の判定を開始し、Webhook も別プロセスから同じ状態を更新します。両者が同時に帰宅判定すると重複処理になる可能性があります。
 
 ---
 
@@ -232,7 +232,7 @@ CREATE TABLE presence_sensor (
 
 | 定数名 | 設定値 | 説明 |
 |---|---|---|
-| `PRESENCE_CHECK_INTERVAL_SECONDS` | `10` | 在室判定ループの実行間隔（10秒） |
+| `PRESENCE_CHECK_INTERVAL_SECONDS` | `5` | 在室判定ループの実行間隔（5秒） |
 | `PRESENCE_SENSOR_HEALTH_CHECK_INTERVAL_SECONDS` | `600` | Presence Sensor 死活監視間隔（10分） |
 | `OUT_THRESHOLD_SECONDS` | `180` | 外出・帰宅確定までのしきい値（3分 / 180秒） |
 | `HUE_THRESHOLD_SECONDS` | `600` | ライト消灯判定のしきい値（10分 / 600秒） |
