@@ -25,9 +25,9 @@
 - **データベース**: MySQL (mysql-connector-python)
 - **コンテナ / デプロイ**: Podman Quadlet (rootless Pod / systemd user service), Jenkins
 - **コード品質 / テスト**:
-  - `tox`: 環境分離・テストランナー
+  - `uv`: 依存関係管理・仮想環境管理・コマンド実行
   - `flake8`: コード規約チェック（`flake8-quotes`, `flake8-import-order`, `pep8-naming`）
-  - `coverage.py`: ユニットテストカバレッジ計測
+  - `pytest` / `coverage.py`: 単体テストとカバレッジ計測
   - `GitHub Actions`: CI 自動化（PR / main push）
 
 ---
@@ -70,15 +70,17 @@ HomeIotManager/
 - 計画書（`docs/plans/`）で定義された PR 分割計画に沿って、1 つずつ確実に実装・テスト・マージを行います。
 
 ### 4.2 ローカル検証手順
-変更を行った際は、PR 作成前に必ず `tox` による検証をローカルで実行してください：
+変更を行った際は、PR 作成前にリポジトリのルートで以下を実行してください。
 
 ```bash
-# 1. リント・スタイルチェック
-$ tox -e lint
-
-# 2. 単体テスト・カバレッジチェック
-$ tox -e unittest
+uv sync --locked
+uv run --locked flake8 . --count --show-source --statistics
+uv run --locked python scripts/check_filenames.py
+uv run --locked coverage run -m pytest
+uv run --locked coverage report
 ```
+
+HTML・XML レポートの出力手順は [README.md](README.md) を参照してください。
 
 ---
 
@@ -95,7 +97,7 @@ $ tox -e unittest
 - **データベースアクセス**:
   - SQL クエリ発行時は文字列結合やフォーマット文字列（`f"..."` / `format()`）を禁止し、**プレースホルダによるパラメータバインド** を徹底してください。
 - **依存ライブラリのバージョン固定**:
-  - `requirements/` 配下のファイル（例: `requirements.txt`）で追加するサードパーティライブラリは、メジャーバージョンの破壊的変更を防ぐため、メジャーバージョンを上限として固定（例: `requests>=2.31.0,<3.0.0`）してください。
+  - `pyproject.toml` に追加するサードパーティライブラリは、メジャーバージョンの破壊的変更を防ぐため、メジャーバージョンを上限として固定（例: `requests>=2.31.0,<3.0.0`）してください。依存関係の変更時は `uv.lock` も更新してください。
 - **HTTP 通信とコネクション再利用**:
   - 本システムは常駐バッチアプリケーションであるため、HTTP 通信（Philips Hue、IFTTT 等への API リクエスト）を行う際は `requests.Session` などを用いて可能な限りコネクションを再利用し、処理のオーバーヘッドを削減してください。
 - **設定値の集約**:

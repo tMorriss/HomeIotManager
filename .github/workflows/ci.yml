@@ -15,7 +15,9 @@ jobs:
         uses: ./.github/actions/setup-python-env
 
       - name: Run lint
-        run: tox -e lint
+        run: |
+          uv run --locked --only-group lint flake8 . --count --show-source --statistics
+          uv run --locked --only-group lint python scripts/check_filenames.py
 
   unittest:
     runs-on: ubuntu-latest
@@ -28,7 +30,10 @@ jobs:
         uses: ./.github/actions/setup-python-env
 
       - name: Run unittest
-        run: tox -e unittest
+        run: |
+          uv run --locked --no-default-groups --group test coverage run -m pytest
+          uv run --locked --no-default-groups --group test coverage report
+          uv run --locked --no-default-groups --group test coverage xml
 
       - name: Upload coverage reports to Codecov
         uses: codecov/codecov-action@v7

@@ -277,6 +277,6 @@ sequenceDiagram
 
 - **言語・ランタイム**: Python 3.15
 - **リンター**: `flake8`（シングルクオート強制、最大行長 140、インポート順序チェック、ファイル名規約チェック）
-- **単体テスト**: `unittest` + `coverage.py`（目標カバレッジ 90% 以上、コアロジック 100%）
-- **テスト自動化**: `tox` によるローカル検証（`tox -e lint`, `tox -e unittest`）
-- **CI**: GitHub Actions（`.github/workflows/ci.yml`）による PR / Push 時の自動テスト
+- **単体テスト**: `pytest` と `coverage.py` を使用し、カバレッジ 100% を合格条件とする（`__init__.py` は計測対象外）
+- **依存関係と検証コマンド**: uv で管理し、ローカル・CI・コンテナで `uv.lock` を共有する。コンテナには本番依存関係のみをインストールする
+- **CI**: GitHub Actions（`.github/workflows/ci.yml`）による PR 時の自動検証と Codecov への XML レポート送信
