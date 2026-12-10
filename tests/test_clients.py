@@ -506,10 +506,7 @@ class TestSwitchBotApiClient:
         ({'statusCode': 100}, None),
         ({'statusCode': 100, 'body': []}, None),
         ({'statusCode': 100, 'body': {}}, None),
-        ({'statusCode': 100, 'body': {'lightLevel': '4'}}, None),
-        ({'statusCode': 100, 'body': {'lightLevel': True}}, None),
-        ({'statusCode': 100, 'body': {'lightLevel': 0}}, None),
-        ({'statusCode': 100, 'body': {'lightLevel': 21}}, None),
+        ({'statusCode': 100, 'body': {'lightLevel': 21}}, 21),
         ([], None),
     ])
     async def test_get_light_level_validates_device_status(self, api_client, mocker, payload, expected):

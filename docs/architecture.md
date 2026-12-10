@@ -196,7 +196,7 @@ CREATE TABLE presence_sensor (
    - 未登録のデバイス種別と未対応状態は記録・制御せず、Webhook の受信自体は成功として扱う。新デバイスは専用ハンドラーを登録して拡張する。
 5. **SwitchBot OpenAPI (`homeiot.clients.switchbot`)**:
    - 汎用リクエストメソッドが HTTP メソッドとパスを受け取り、API v1.1 の署名認証付きで呼び出す。`is_active(device_id)` が状態取得パスを組み立て、`statusCode=100` の場合だけ active とする。
-   - 帰宅判定時には `PRESENCE_SENSOR_DEVICE_ID` の状態を取得し、`body.lightLevel` が1〜20の整数かつしきい値以下の場合に Hue の点灯シーンを実行する。照度がしきい値を超える場合や取得できない場合は照明の状態を維持する。
+   - 帰宅判定時には `PRESENCE_SENSOR_DEVICE_ID` の状態を取得し、`body.lightLevel` を取得でき、しきい値以下の場合に Hue の点灯シーンを実行する。照度がしきい値を超える場合や取得できない場合は照明の状態を維持する。
    - Worker は10分間隔で `is_active(device_id)` を実行する。
 
 ---

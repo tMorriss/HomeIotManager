@@ -91,7 +91,4 @@ class SwitchBotApiClient(BaseHttpClient):
         '''人感センサの照度レベルを取得します。'''
         payload = await self._get_device_status(device_id)
         body = payload.get('body') if payload is not None else None
-        level = body.get('lightLevel') if isinstance(body, dict) else None
-        if type(level) is int and constants.SWITCHBOT_LIGHT_LEVEL_MIN <= level <= constants.SWITCHBOT_LIGHT_LEVEL_MAX:
-            return level
-        return None
+        return body.get('lightLevel') if isinstance(body, dict) else None
