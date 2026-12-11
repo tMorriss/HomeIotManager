@@ -497,3 +497,23 @@ class TestSwitchBotApiClient:
         )
 
         assert await client.is_active('sensor-123') is False
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(('payload', 'expected'), [
+        ({'statusCode': 100, 'body': {'lightLevel': 4}}, 4),
+        ({'statusCode': 100, 'body': {'lightLevel': 20}}, 20),
+        ({'statusCode': 190, 'body': {'lightLevel': 4}}, None),
+        ({'statusCode': 100}, None),
+        ({'statusCode': 100, 'body': []}, None),
+        ({'statusCode': 100, 'body': {}}, None),
+        ({'statusCode': 100, 'body': {'lightLevel': 21}}, 21),
+        ([], None),
+    ])
+    async def test_get_light_level_validates_device_status(self, api_client, mocker, payload, expected):
+        client, _ = api_client
+        response = mocker.MagicMock()
+        response.json.return_value = payload
+        mock_request = mocker.patch.object(client, 'request', return_value=response)
+
+        assert await client.get_light_level('sensor-123') == expected
+        mock_request.assert_awaited_once_with(method='GET', path='/v1.1/devices/sensor-123/status')
