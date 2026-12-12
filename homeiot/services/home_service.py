@@ -12,6 +12,7 @@ from homeiot import constants
 from homeiot.clients import ping
 from homeiot.clients.hue import HueClient
 from homeiot.clients.ifttt import IftttClient
+from homeiot.clients.switchbot import SwitchBotApiClient
 from homeiot.config import Config
 from homeiot.db.connector import DBConnector, InOutValue, LastName, PresenceSensorValue
 
@@ -27,11 +28,13 @@ class HomeService:
         db_connector: DBConnector,
         hue_client: HueClient,
         ifttt_client: IftttClient,
+        switchbot_api_client: SwitchBotApiClient,
     ):
         self.config = config
         self.db = db_connector
         self.hue_client = hue_client
         self.ifttt_client = ifttt_client
+        self.switchbot_api_client = switchbot_api_client
 
     async def is_present(self, motion_detected: bool = False) -> bool:
         '''各人感センサーの最新状態またはスマホ Ping 疎通確認から在宅判定を行います。'''
@@ -50,19 +53,6 @@ class HomeService:
         if not self.config.target_phone_ips:
             return False
         return await ping.is_any_phone_reachable(self.config.target_phone_ips)
-
-    def is_lighting_time(self, current_time: Optional[datetime] = None) -> bool:
-        '''現在時刻が自動点灯判定対象の時間帯（例: 17:00 〜 06:00）か判定します。'''
-        if current_time is None:
-            current_time = datetime.now()
-
-        hour = current_time.hour
-        begin = constants.HUE_ON_BEGIN_HOUR
-        end = constants.HUE_ON_END_HOUR
-
-        if begin > end:
-            return hour >= begin or hour <= end
-        return begin <= hour < end
 
     def is_roomy_sleeping_time(self, current_time: Optional[datetime] = None) -> bool:
         '''現在時刻がルンバ稼働禁止時間帯（例: 22:00 〜 06:00）か判定します。'''
@@ -118,12 +108,8 @@ class HomeService:
                 self.db.set_last(LastName.OUT, current_time),
                 self.db.set_last(LastName.IN, current_time),
                 self.ifttt_client.dock_roomy(),
+                self._turn_on_lights_if_dark(),
             ]
-
-            if self.is_lighting_time(current_time):
-                tasks.append(
-                    self.hue_client.activate_scene(self.config.hue_on_scene_resource_id)
-                )
 
             # 例外が起きても、開始した処理がすべて完了してから呼び出し元へ返す。
             results = await asyncio.gather(*tasks, return_exceptions=True)
@@ -133,6 +119,11 @@ class HomeService:
         else:
             # 在宅中は毎回、最終在宅時刻を更新する。
             await self.db.set_last(LastName.IN, current_time)
+
+    async def _turn_on_lights_if_dark(self) -> None:
+        level = await self.switchbot_api_client.get_light_level(self.config.presence_sensor_device_id)
+        if level is not None and level <= constants.HUE_ON_MAX_LIGHT_LEVEL:
+            await self.hue_client.activate_scene(self.config.hue_on_scene_resource_id)
 
     async def _record_arrival_logs(
         self, last_in: datetime, current_time: datetime
@@ -228,6 +219,7 @@ class HomeService:
         close_fns = (
             self.hue_client.close,
             self.ifttt_client.close,
+            self.switchbot_api_client.close,
             self.db.close,
         )
         results = await asyncio.gather(

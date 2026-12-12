@@ -21,6 +21,9 @@ Secret=homeiot_hue_off_grouped_light_resource_id,type=env,target=HUE_OFF_GROUPED
 Secret=homeiot_hue_on_scene_resource_id,type=env,target=HUE_ON_SCENE_RESOURCE_ID
 Secret=homeiot_ifttt_webhook_key,type=env,target=IFTTT_WEBHOOK_KEY
 Secret=homeiot_switchbot_webhook_token,type=env,target=SWITCHBOT_WEBHOOK_TOKEN
+Secret=homeiot_switchbot_api_token,type=env,target=SWITCHBOT_API_TOKEN
+Secret=homeiot_switchbot_api_secret,type=env,target=SWITCHBOT_API_SECRET
+Secret=homeiot_presence_sensor_device_id,type=env,target=PRESENCE_SENSOR_DEVICE_ID
 
 [Service]
 Restart=always
