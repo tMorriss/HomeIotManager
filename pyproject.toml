@@ -1,0 +1,39 @@
+[project]
+name = "homeiotmanager"
+version = "0.1.0"
+requires-python = ">=3.15,<3.16"
+dependencies = [
+    "aiomysql>=0.2.0,<1.0.0",
+    "dishka>=1.7.0,<2.0.0",
+    "fastapi>=0.100.0,<1.0.0",
+    "httpx>=0.27.0,<1.0.0",
+    "uvicorn>=0.20.0,<1.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "tox>=4,<5",
+    "tox-uv>=1,<2",
+]
+lint = [
+    "flake8<8",
+    "flake8-quotes<4",
+    "flake8-import-order<1",
+    "pep8-naming<1",
+]
+test = [
+    "coverage<8",
+    "pytest>=9.1.1,<10.0.0",
+    "pytest-asyncio>=1.4.0,<2.0.0",
+    "pytest-mock>=3.14.0,<4.0.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.coverage.run]
+source = ["homeiot"]
+omit = ["*/__init__.py"]
+
+[tool.coverage.report]
+fail_under = 100

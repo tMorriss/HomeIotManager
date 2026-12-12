@@ -17,17 +17,16 @@ HomeIotManager/
 │   ├── config.py                # 環境変数設定ローダー
 │   ├── constants.py             # 動作パラメータ定数
 │   └── db/                      # DB アクセス層
-├── requirements/                # 依存パッケージ定義
-│   ├── requirements.txt         # アプリケーション依存パッケージ
-│   ├── requirements_dev.txt     # 開発環境用 (tox)
-│   ├── requirements_lint.txt    # リント・静的解析用 (flake8 等)
-│   └── requirements_test.txt    # テスト用 (coverage 等)
 ├── scripts/                     # 開発・運用サポートスクリプト
 │   └── check_filenames.py       # スネークケースファイル名チェック
 ├── tests/                       # 単体テスト
+├── e2e/                         # HTTP 経由の E2E テスト
 ├── docs/                        # ドキュメント (architecture.md, work_history.md, plans/)
 ├── AGENTS.md                    # エージェント & 開発者向けガイド
-├── tox.ini                      # tox 設定
+├── .flake8                      # Flake8 設定
+├── pyproject.toml               # 依存関係とカバレッジ設定
+├── tox.ini                      # lint・単体テスト・E2E の実行設定
+├── uv.lock                      # 解決済みの依存関係
 ├── .env.example                 # 環境変数サンプル
 └── README.md                    # 本ドキュメント
 ```
@@ -36,37 +35,29 @@ HomeIotManager/
 
 ## 2. 開発・テスト手順
 
-本プロジェクトでは `tox` を使用してリントチェックおよび単体テストを実行します。
-
 ### セットアップ
 
-```bash
-# 仮想環境の作成・有効化 (任意)
-python3.15 -m venv .venv
-source .venv/bin/activate
-
-# 開発用依存関係 (tox) のインストール
-pip install -r requirements/requirements_dev.txt
-```
-
-### リントの実行
+[uv](https://docs.astral.sh/uv/getting-started/installation/) をインストールし、リポジトリのルートで実行してください。uv は Python 3.15 の仮想環境を作成し、`uv.lock` に従ってアプリケーションと tox を同期します。各 tox 環境の依存関係も tox-uv が同じロックファイルから同期します。
 
 ```bash
-# リント・静的解析 (flake8 & check_filenames.py) の実行
-tox -e lint
+uv sync --locked
 ```
 
-### 単体テストの実行
+依存関係を変更するときは `uv add` または `uv remove` を使い、`pyproject.toml` と `uv.lock` を一緒に更新してください。開発用の追加には `uv add --group lint` または `uv add --group test` を使います。
+
+### lint・単体テスト・E2E の実行
+
+ローカルと GitHub Actions で同じコマンドを実行します。
+
+```bash
+uv run --locked tox -e lint
+uv run --locked tox -e unittest
+uv run --locked tox -e e2e
+```
+
+一括実行は `uv run --locked tox` です。単体テストはカバレッジ 100% を合格条件とし、`htmlcov/index.html` と `coverage.xml` を出力します。E2E はダミー設定で Uvicorn を起動し、ループバック上の HTTP 経由で SwitchBot Webhook を検証します。
 
 [![codecov](https://codecov.io/gh/tMorriss/HomeIotManager/graph/badge.svg?token=1DVQGPKAX9)](https://codecov.io/gh/tMorriss/HomeIotManager)
-
-```bash
-# 単体テスト (unittest & coverage.py) の実行
-tox -e unittest
-
-# すべて (lint & unittest) の一括実行
-tox
-```
 
 ---
 
