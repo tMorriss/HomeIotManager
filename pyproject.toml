@@ -11,6 +11,10 @@ dependencies = [
 ]
 
 [dependency-groups]
+dev = [
+    "tox>=4,<5",
+    "tox-uv>=1,<2",
+]
 lint = [
     "flake8<8",
     "flake8-quotes<4",
@@ -26,7 +30,6 @@ test = [
 
 [tool.uv]
 package = false
-default-groups = ["lint", "test"]
 
 [tool.coverage.run]
 source = ["homeiot"]
