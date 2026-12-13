@@ -262,7 +262,7 @@ sequenceDiagram
     Jenkins->>Jenkins: [skip ci] コミットチェック
     Jenkins->>Jenkins: 必須環境変数のバリデーション
     Jenkins->>Jenkins: ランダムな BUILD_TAG 生成
-    Jenkins->>Host: ベースイメージ (python:3.15-slim) pull
+    Jenkins->>Host: ベースイメージ (ghcr.io/astral-sh/uv:0.13.9-python3.15-trixie-slim) pull
     Jenkins->>Host: podman build (localhost/homeiot:BUILD_TAG)
     Jenkins->>Host: 既存 Pod の停止・削除
     Jenkins->>Host: 設定値を Podman Secrets に登録
