@@ -80,6 +80,11 @@ uv run --locked tox -e unittest
 
 一括実行とレポート出力については [README.md](README.md) を参照してください。
 
+### 4.3 uv.lock の定期更新
+
+- [更新ワークフロー](.github/workflows/update-uv-lock.yml) は毎週土曜 09:30（日本時間）にデフォルトブランチで `uv lock --upgrade` を実行し、差分があれば `uv.lock` の更新 PR を作成または更新します。デフォルトブランチから手動実行も可能です。
+- 更新 PR の作成には、リポジトリの Actions 設定で **Allow GitHub Actions to create and approve pull requests** の有効化が必要です。更新 PR 上で **Approve workflows to run** を選ぶと CI を開始できます。
+
 ---
 
 ## 5. コーディング規約 (Coding Standards)
