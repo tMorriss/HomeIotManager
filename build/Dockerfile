@@ -1,4 +1,4 @@
-FROM python:3.15-slim
+FROM ghcr.io/astral-sh/uv:0.13.9-python3.15-trixie-slim
 
 ENV TZ=Asia/Tokyo
 
@@ -13,11 +13,13 @@ RUN apt-get update && \
     echo 'Asia/Tokyo' > /etc/timezone && \
     rm -rf /var/lib/apt/lists/*
 
-COPY requirements/requirements.txt /app/requirements/requirements.txt
-RUN pip install --no-cache-dir -r requirements/requirements.txt
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked --no-default-groups --no-python-downloads --no-cache
 
-COPY . /app
+COPY homeiot/ ./homeiot/
+COPY ca/ ./ca/
 
-ENV PYTHONPATH=/app
+ENV PATH="/app/.venv/bin:$PATH" \
+    PYTHONPATH=/app
 
 CMD ["python", "-m", "homeiot.cli", "web"]
