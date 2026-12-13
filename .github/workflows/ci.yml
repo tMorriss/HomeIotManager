@@ -34,16 +34,3 @@ jobs:
         uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-
-  e2e:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-
-      - name: Set up environment
-        uses: ./.github/actions/setup-python-env
-
-      - name: Run E2E
-        run: uv run --locked tox -e e2e

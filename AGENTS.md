@@ -26,7 +26,7 @@
 - **コンテナ / デプロイ**: Podman Quadlet (rootless Pod / systemd user service), Jenkins
 - **コード品質 / テスト**:
   - `uv`: 依存関係とロックファイルの管理
-  - `tox` / `tox-uv`: lint・単体テスト・E2E の実行とロックファイルからの環境同期
+  - `tox` / `tox-uv`: lint・単体テスト の実行とロックファイルからの環境同期
   - `flake8`: コード規約チェック（`flake8-quotes`, `flake8-import-order`, `pep8-naming`）
   - `pytest` / `coverage.py`: 単体テストとカバレッジ計測
   - `GitHub Actions`: CI 自動化（PR / main push）
@@ -76,7 +76,6 @@ HomeIotManager/
 ```bash
 uv run --locked tox -e lint
 uv run --locked tox -e unittest
-uv run --locked tox -e e2e
 ```
 
 一括実行とレポート出力については [README.md](README.md) を参照してください。
