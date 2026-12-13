@@ -279,5 +279,5 @@ sequenceDiagram
 - **単体テスト**: `pytest` と `coverage.py` を使用し、カバレッジ 100% を合格条件とする（`__init__.py` は計測対象外）
 - **検証コマンド**: ローカルと CI で `uv run --locked tox -e lint`、`uv run --locked tox -e unittest` を共用する
 - **依存関係**: uv で管理し、ローカル・CI・コンテナで `uv.lock` を共有する。コンテナには本番依存関係のみをインストールする
-- **依存関係の定期更新**: GitHub Actions（`.github/workflows/update-uv-lock.yml`）が毎週土曜 09:30（日本時間）に `uv lock --upgrade` を実行し、差分があれば `uv.lock` の更新 PR を作成または更新する。デフォルトブランチでは手動実行にも対応する
+- **依存関係の定期更新**: GitHub Actions（`.github/workflows/update-uv-lock.yml`）が毎週土曜 09:30（日本時間）に `uv lock --upgrade` を実行し、差分があれば `uv.lock` の更新 PR を作成または更新する。新規作成時は `tMorriss` にレビューを依頼する。デフォルトブランチでは手動実行にも対応する
 - **CI**: GitHub Actions（`.github/workflows/ci.yml`）による PR 時の自動検証と Codecov への XML レポート送信
