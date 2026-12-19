@@ -22,7 +22,6 @@ jobs:
       - name: uv.lock を更新
         run: uv lock --upgrade
       - name: 更新 PR を作成または更新
-        id: update-pr
         uses: peter-evans/create-pull-request@v8.1.3
         with:
           branch: automation/update-uv-lock
@@ -31,9 +30,4 @@ jobs:
           commit-message: uv.lock を更新
           title: uv.lock を定期更新
           body: '`uv lock --upgrade` で、`pyproject.toml` の指定範囲内の依存関係を更新しました。'
-      - name: 新規 PR のレビューを依頼
-        if: steps.update-pr.outputs.pull-request-operation == 'created'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ steps.update-pr.outputs.pull-request-number }}
-        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/requested_reviewers" -f 'reviewers[]=tMorriss' --silent
+          reviewers: tMorriss
