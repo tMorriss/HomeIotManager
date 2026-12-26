@@ -2,7 +2,7 @@ name: uv.lock の定期更新
 
 on:
   schedule:
-    - cron: '30 0 * * 6' # 毎週土曜 09:30 JST
+    - cron: '30 0 * * 3' # 毎週水曜 09:30 JST
   workflow_dispatch:
 
 permissions:
